@@ -20,7 +20,7 @@ RUN mkdir -p /var/lib/rancher-data/local-catalogs/v2 && \
     git init /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721 && \
     cd /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721 && \
     git remote add origin https://git.rancher.io/charts && \
-    git fetch --depth 1 origin e01de30ff3192088e0417a74b4bf8f36d90f2f26 && \
+    git fetch --depth 1 origin 23ff042526af1b44a67157c0abf7b67bdba47b46 && \
     git update-ref --no-deref HEAD FETCH_HEAD
 
 # rancher/charts may no longer contain charts tarballs under `assets/`, but they are needed for airgap environments
@@ -66,7 +66,7 @@ RUN chmod +x /usr/local/bin/copy-charts
 ENV CHART_BRANCH=dev-v2.16 \
     PARTNER_BRANCH=main \
     RKE2_BRANCH=main \
-    CHART_COMMIT=e01de30ff3192088e0417a74b4bf8f36d90f2f26 \
+    CHART_COMMIT=23ff042526af1b44a67157c0abf7b67bdba47b46 \
     PARTNER_COMMIT=38a04f3c7b3473b70515fe994529b29e74873720 \
     RKE2_COMMIT=548964e11124a796127bfa82df15156ce156ca7a
 
@@ -91,7 +91,7 @@ LABEL "io.artifacthub.package.logo-url"="https://raw.githubusercontent.com/ranch
     "io.rancher.build-type"=dev \
     "io.rancher.rancher-minor"=2.16 \
     "io.rancher.charts.branch"=dev-v2.16 \
-    "io.rancher.charts.commit"=e01de30ff3192088e0417a74b4bf8f36d90f2f26 \
+    "io.rancher.charts.commit"=23ff042526af1b44a67157c0abf7b67bdba47b46 \
     "io.rancher.partner.branch"=main \
     "io.rancher.partner.commit"=38a04f3c7b3473b70515fe994529b29e74873720 \
     "io.rancher.rke2.branch"=main \
