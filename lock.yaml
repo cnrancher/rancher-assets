@@ -16,9 +16,9 @@ chart-versions:
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
             dev:
                 charts:
-                    fetched-at: 2026-12-16T01:14:21.530613885Z
+                    fetched-at: 2026-12-16T11:10:43.010711493Z
                     branch: dev-v2.16
-                    commit: 582735523420ec8eb4173e20c653a72f51cbf08d
+                    commit: c3fbb91f2280cf49bb20cf987b4a2298ca3240b2
                 partner:
                     fetched-at: 2026-12-16T01:14:22.039102387Z
                     branch: main
@@ -31,9 +31,9 @@ chart-versions:
         upstream-refs:
             dev:
                 charts:
-                    fetched-at: 2026-12-16T01:14:22.84744694Z
+                    fetched-at: 2026-12-16T11:10:44.170759818Z
                     branch: dev-v2.16
-                    commit: 582735523420ec8eb4173e20c653a72f51cbf08d
+                    commit: c3fbb91f2280cf49bb20cf987b4a2298ca3240b2
                 partner:
                     fetched-at: 2026-12-16T01:14:23.574944588Z
                     branch: main
@@ -49,5 +49,5 @@ copy-script-hash: e84c7d40343c1d59f848a761172241dc5ec19b66145cf931926e8b60c2e4e4
 template-hashes:
     prod-template: 12b78b78d7ba14be2f878be7ea618d02d7208cbe0e0b6be9dbf314d3545e4fdc
     dev-template: 0fe5b412c2cf52c11b3142370b17be2418c17635f286317f23c64a43dc3c42d3
-generated-at: 2026-12-16T01:14:23.972686488Z
+generated-at: 2026-12-16T11:10:44.938596617Z
 generator-version: v0.1.0
