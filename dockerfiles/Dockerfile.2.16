@@ -20,7 +20,7 @@ RUN mkdir -p /var/lib/rancher-data/local-catalogs/v2 && \
     git init /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721 && \
     cd /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721 && \
     git remote add origin https://git.rancher.io/charts && \
-    git fetch --depth 1 origin e743814ad36ad8f36387ad282ddeb1111b165ae7 && \
+    git fetch --depth 1 origin db3f2f7c1bc9cea8bf65d791d6835e4af25bd4ef && \
     git update-ref --no-deref HEAD FETCH_HEAD
 
 # rancher/charts may no longer contain charts tarballs under `assets/`, but they are needed for airgap environments
@@ -35,7 +35,7 @@ RUN mkdir -p /var/lib/rancher-data/local-catalogs/v2 && \
     git init /var/lib/rancher-data/local-catalogs/v2/rancher-partner-charts/8f17acdce9bffd6e05a58a3798840e408c4ea71783381ecd2e9af30baad65974 && \
     cd /var/lib/rancher-data/local-catalogs/v2/rancher-partner-charts/8f17acdce9bffd6e05a58a3798840e408c4ea71783381ecd2e9af30baad65974 && \
     git remote add origin https://git.rancher.io/partner-charts && \
-    git fetch --depth 1 origin 38a04f3c7b3473b70515fe994529b29e74873720 && \
+    git fetch --depth 1 origin 42937d5b43b3d24bcbc9e3b15070147d7db44445 && \
     git update-ref --no-deref HEAD FETCH_HEAD
 
 # Clone rke2-charts repository (PROD)
@@ -66,8 +66,8 @@ RUN chmod +x /usr/local/bin/copy-charts
 ENV CHART_BRANCH=release-v2.16 \
     PARTNER_BRANCH=main \
     RKE2_BRANCH=main \
-    CHART_COMMIT=e743814ad36ad8f36387ad282ddeb1111b165ae7 \
-    PARTNER_COMMIT=38a04f3c7b3473b70515fe994529b29e74873720 \
+    CHART_COMMIT=db3f2f7c1bc9cea8bf65d791d6835e4af25bd4ef \
+    PARTNER_COMMIT=42937d5b43b3d24bcbc9e3b15070147d7db44445 \
     RKE2_COMMIT=33798ffe492a0508ef06b57a7a8f77633207b43b
 
 # Runtime labels - provided by build
@@ -91,9 +91,9 @@ LABEL "io.artifacthub.package.logo-url"="https://raw.githubusercontent.com/ranch
     "io.rancher.build-type"=prod \
     "io.rancher.rancher-minor"=2.16 \
     "io.rancher.charts.branch"=release-v2.16 \
-    "io.rancher.charts.commit"=e743814ad36ad8f36387ad282ddeb1111b165ae7 \
+    "io.rancher.charts.commit"=db3f2f7c1bc9cea8bf65d791d6835e4af25bd4ef \
     "io.rancher.partner.branch"=main \
-    "io.rancher.partner.commit"=38a04f3c7b3473b70515fe994529b29e74873720 \
+    "io.rancher.partner.commit"=42937d5b43b3d24bcbc9e3b15070147d7db44445 \
     "io.rancher.rke2.branch"=main \
     "io.rancher.rke2.commit"=33798ffe492a0508ef06b57a7a8f77633207b43b
 

@@ -3,26 +3,26 @@ chart-versions:
         upstream-refs:
             prod:
                 charts:
-                    fetched-at: 2026-12-09T11:13:51.593871208Z
+                    fetched-at: 2026-12-16T01:14:20.317241888Z
                     branch: release-v2.16
-                    commit: e743814ad36ad8f36387ad282ddeb1111b165ae7
+                    commit: db3f2f7c1bc9cea8bf65d791d6835e4af25bd4ef
                 partner:
-                    fetched-at: 2026-12-15T10:03:13.899395525Z
+                    fetched-at: 2026-12-16T01:14:20.726150138Z
                     branch: main
-                    commit: 38a04f3c7b3473b70515fe994529b29e74873720
+                    commit: 42937d5b43b3d24bcbc9e3b15070147d7db44445
                 rke2:
                     fetched-at: 2026-12-15T17:32:05.552684837Z
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
             dev:
                 charts:
-                    fetched-at: 2026-12-15T21:20:50.733728831Z
+                    fetched-at: 2026-12-16T01:14:21.530613885Z
                     branch: dev-v2.16
-                    commit: c430e00d017babed01a85a007708a2c23e918da4
+                    commit: 582735523420ec8eb4173e20c653a72f51cbf08d
                 partner:
-                    fetched-at: 2026-12-15T10:03:15.04870498Z
+                    fetched-at: 2026-12-16T01:14:22.039102387Z
                     branch: main
-                    commit: 38a04f3c7b3473b70515fe994529b29e74873720
+                    commit: 42937d5b43b3d24bcbc9e3b15070147d7db44445
                 rke2:
                     fetched-at: 2026-12-15T17:32:07.582992637Z
                     branch: main
@@ -31,13 +31,13 @@ chart-versions:
         upstream-refs:
             dev:
                 charts:
-                    fetched-at: 2026-12-15T21:20:55.352737249Z
+                    fetched-at: 2026-12-16T01:14:22.84744694Z
                     branch: dev-v2.16
-                    commit: c430e00d017babed01a85a007708a2c23e918da4
+                    commit: 582735523420ec8eb4173e20c653a72f51cbf08d
                 partner:
-                    fetched-at: 2026-12-15T10:03:16.199009095Z
+                    fetched-at: 2026-12-16T01:14:23.574944588Z
                     branch: main
-                    commit: 38a04f3c7b3473b70515fe994529b29e74873720
+                    commit: 42937d5b43b3d24bcbc9e3b15070147d7db44445
                 rke2:
                     fetched-at: 2026-12-15T17:32:09.5481166Z
                     branch: main
@@ -49,5 +49,5 @@ copy-script-hash: e84c7d40343c1d59f848a761172241dc5ec19b66145cf931926e8b60c2e4e4
 template-hashes:
     prod-template: 12b78b78d7ba14be2f878be7ea618d02d7208cbe0e0b6be9dbf314d3545e4fdc
     dev-template: 0fe5b412c2cf52c11b3142370b17be2418c17635f286317f23c64a43dc3c42d3
-generated-at: 2026-12-15T21:20:56.818678056Z
+generated-at: 2026-12-16T01:14:23.972686488Z
 generator-version: v0.1.0
