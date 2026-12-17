@@ -25,8 +25,9 @@ Quick reference for managing rancher-assets releases.
 - Rancher version is explicit in tag
 - Timestamp auto-generates (no version bumping)
 - Multiple releases per day supported
-- `-dev` suffix indicates dev build (rancher-charts `dev-v2.X`)
-- No suffix indicates prod build (rancher-charts `release-v2.X`)
+- `-dev` suffix indicates dev build (the dev charts branch of the line)
+- No suffix indicates prod build (the prod charts branch of the line)
+- The charts branch of each line is in `config.yaml`; see [LINES.md](LINES.md)
 - partner-charts and rke2-charts track `main` for both
 
 ## Workflow Overview
@@ -55,9 +56,9 @@ Quick reference for managing rancher-assets releases.
 - Pushes the tags → triggers parallel builds
 
 **Example:**
-A merge where rancher-charts `release-v2.14` moved, and only partner-charts moved for 2.15, creates:
-- `v2.14-20260724T1530Z` (prod)
-- `v2.15-20260724T1530Z-dev` (dev)
+A merge where the prod charts commit of 2.16 moved, and only partner-charts moved for 2.17, creates:
+- `v2.16-20260724T1530Z` (prod)
+- `v2.17-20260724T1530Z-dev` (dev)
 
 A prod release for any other reason is a manual tag push (see [Manual Releases](#manual-releases)).
 
@@ -202,14 +203,14 @@ git log -1 --format='%ai' v2.15-20260724T1530Z
 
 ### Prod
 - Uses `Dockerfile.{MINOR}` (no -dev suffix)
-- rancher-charts `release-v{MINOR}`
+- The prod charts branch of the line (see [LINES.md](LINES.md))
 - Tag format: `v{MINOR}-{timestamp}` (no -dev)
 - Auto-released only when rancher-charts' prod commit moved; otherwise push the tag manually
 - For production Rancher releases
 
 ### Dev
 - Uses `Dockerfile.{MINOR}-dev`
-- rancher-charts `dev-v{MINOR}`
+- The dev charts branch of the line (see [LINES.md](LINES.md)); a dev-only line has no prod branch
 - Tag format: `v{MINOR}-{timestamp}-dev`
 - Published as a GitHub prerelease
 - For testing and development
