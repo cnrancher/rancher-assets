@@ -25,8 +25,9 @@ Quick reference for managing rancher-assets releases.
 - Rancher version is explicit in tag
 - Timestamp auto-generates (no version bumping)
 - Multiple releases per day supported
-- `-dev` suffix indicates dev build (rancher-charts `dev-v2.X`)
-- No suffix indicates prod build (rancher-charts `release-v2.X`)
+- `-dev` suffix indicates dev build (the dev charts branch of the line)
+- No suffix indicates prod build (the prod charts branch of the line)
+- The charts branch of each line is in `config.yaml`; see [LINES.md](LINES.md)
 - partner-charts and rke2-charts track `main` for both
 
 ## Workflow Overview
@@ -55,9 +56,9 @@ Quick reference for managing rancher-assets releases.
 - Pushes the tags → triggers parallel builds
 
 **Example:**
-A merge where rancher-charts `release-v2.14` moved, and only partner-charts moved for 2.15, creates:
-- `v2.14-20260724T1530Z` (prod)
-- `v2.15-20260724T1530Z-dev` (dev)
+A merge where the prod charts commit of 2.16 moved, and only partner-charts moved for 2.17, creates:
+- `v2.16-20260724T1530Z` (prod)
+- `v2.17-20260724T1530Z-dev` (dev)
 
 A prod release for any other reason is a manual tag push (see [Manual Releases](#manual-releases)).
 
@@ -120,6 +121,94 @@ Any scheduled step can be triggered manually from the Actions tab (`workflow_dis
 - **`pr-builder-cron.yml`** - pick up upstream changes now instead of waiting for the next Monday/Wednesday. Input: `target_branch` (default `main`).
 - **`push-to-rancher.yml`** - re-push an existing release to rancher/rancher. Inputs: `git_ref` (tag, SHA or branch), `rancher_minor` (e.g. `2.16`). If the ref has both a prod and a dev tag, the prod one is used.
 - **rancher/rancher `auto-approve-rancher-assets.yml`** - approve pending bump PRs and re-run failed checks now.
+
+## Releasing a Rancher minor
+
+How to take the charts of a Rancher minor from `production` in rancher/charts to the pull request in rancher/rancher. The example is the 2.16 release, the first one of the new catalog.
+
+- It is valid for 2.16 and later.
+- Most of the chain runs on its own. **Three steps are done manually**: starting the builder, switching the chart branch, and going back to development mode after the release.
+- Start it only after the charts were released in rancher/charts, as described in the [rancher/charts wiki](https://github.com/rancher/charts/wiki/2-%E2%80%90-Charts-V2-Release-System). Merging into `production` does not start anything here.
+
+| # | Step | Who | Where |
+|---|------|-----|-------|
+| 1 | Check that the git mirror serves the new head of the release branch (optional) | you | check |
+| 2 | Start the builder that bumps the chart references | **manual trigger** | rancher-assets, `pr-builder-cron.yml` |
+| 3 | Bump pull request: checks, approval, merge | automatic | rancher-assets |
+| 4 | Tag the changed Rancher minors | automatic | rancher-assets, `auto-release.yml` |
+| 5 | Build the images and publish the release | automatic | rancher-assets, `release.yml` |
+| 6 | Open the pull request that bumps the image | automatic | rancher/rancher, from `push-to-rancher.yml` |
+| 7 | Switch the chart branch to the release branch | **manual, when a line is released** | rancher/rancher |
+| 8 | Review and merge | you | rancher/rancher |
+| 9 | After the release: back to development mode | **manual, once the release is cut** | rancher/rancher |
+
+### Step 1: the git mirror
+
+rancher-assets reads the charts only through the git mirror (`git.rancher.io`), and the mirror lags behind GitHub. If you start the builder before it shows the new head, the images are built from the old charts.
+
+The check is optional: if you wait at least 5 minutes after the charts release, the mirror reflects it. To be sure, both addresses must give the same commit:
+
+```bash
+git ls-remote https://github.com/rancher/charts refs/heads/release-v2.16
+git ls-remote https://git.rancher.io/charts refs/heads/release-v2.16
+```
+
+### Step 2: start the builder
+
+In the Actions tab, run **PR Builder Cron** with the default `target_branch` (`main`):
+
+![Running PR Builder Cron from the Actions tab](images/pr-builder-cron-run-workflow.png)
+
+Otherwise it runs on its own on Mondays and Wednesdays at 11:00 UTC.
+
+### Steps 3 to 6: what runs by itself
+
+1. The builder opens a pull request that updates `lock.yaml` and the generated Dockerfiles. It merges itself once its checks pass.
+2. For every Rancher minor whose inputs changed, `Auto Release` pushes a tag: `v<minor>-<timestamp>` when the prod charts commit of the minor moved (a **prod** image, the one to release), and `v<minor>-<timestamp>-dev` otherwise.
+3. Each tag builds and publishes a release.
+4. Each published release opens a pull request in rancher/rancher.
+
+Nothing is checked along the way. What matters is the pull request that ends up in rancher/rancher.
+
+### Check the result
+
+- In `lock.yaml`, the `prod` charts commit of the line is the head of the release branch.
+- In the pull request in rancher/rancher against the release branch, the title and the files it changes carry the same image tag.
+- The chart versions pinned in `build.yaml` are the right ones. This is an early check and a safety: the checks of the pull request in rancher/rancher fail when a pin is wrong, but they take a long time, so looking at the pins first saves the wait. For a chart that was released in this release, the pin must be the version that was released. For every other chart, it must be the latest version available for that line. Each pin must also exist in the production index.
+
+### Step 7: switch the chart branch
+
+Until a line is released, rancher/rancher points to the development copy of the charts (`dev-v2.16` in `build.yaml`). At the release it has to point to `release-v2.16`. The bot does not do it, so it is done by hand once per released line:
+
+1. Check out the branch of the bump pull request of the release line.
+2. Change `chartDefaultBranch` in `build.yaml` and `ARG CHART_DEFAULT_BRANCH` in `package/Dockerfile` to the release branch.
+3. Regenerate the build constants with `scripts/generate-buildconfig`: it changes `pkg/buildconfig/constants.go`.
+4. Commit, signed, and push to the same branch.
+
+The pull request now changes files that the automatic approval does not accept, so **it needs a human review**.
+
+From now on the chart pins of this line are changed by hand: the script that updates them only acts while the branch is `staging` or `dev-v2.16`.
+
+### The image tag in the pull request
+
+The pull request in rancher/rancher can end up with the wrong image. If a **dev** tag is created while the pull request of the **prod** tag is still open, the bot updates that same pull request, and its last commit replaces the release image with the `-dev` one.
+
+Before merging the pull request of a release line, the image in `build.yaml` must be the prod tag, without `-dev`.
+
+If a dev image got in, change the tag by hand in the pull request that is already open and push a commit to its branch. It changes the same four files as the bot: `build.yaml`, `chart/Chart.yaml`, `chart/values.yaml` and `pkg/buildconfig/constants.go`. The last one is regenerated with `scripts/generate-buildconfig`.
+
+This stays a manual step: the same branch needs the prod image at the release and the dev image in development mode, so the bot cannot know which one is wanted.
+
+### Step 9: after the release, back to development mode
+
+Once the release is cut, rancher/rancher goes back to development mode. This is a necessary step, not a mistake to undo: open a pull request against the release branch that changes the same files again, so that `chartDefaultBranch` is `dev-v2.16` and the assets image is the latest `-dev` one. The pins are then updated by the script again.
+
+### When something fails
+
+- **No tag was created:** nothing in `dockerfiles/**` or `lock.yaml` changed. See ["No release targets" in auto-release](#no-release-targets-in-auto-release).
+- **The images were built from the old charts:** the mirror was behind. Wait for it, then run the builder again.
+- **"Tag already exists":** tags come from the commit timestamp, so a new commit is needed. See ["Tag already exists"](#tag-already-exists).
+- **The pull request in rancher/rancher does not merge:** see ["rancher/rancher bump PR not merging"](#rancherrancher-bump-pr-not-merging).
 
 ## Common Workflows
 
@@ -202,14 +291,14 @@ git log -1 --format='%ai' v2.15-20260724T1530Z
 
 ### Prod
 - Uses `Dockerfile.{MINOR}` (no -dev suffix)
-- rancher-charts `release-v{MINOR}`
+- The prod charts branch of the line (see [LINES.md](LINES.md))
 - Tag format: `v{MINOR}-{timestamp}` (no -dev)
 - Auto-released only when rancher-charts' prod commit moved; otherwise push the tag manually
 - For production Rancher releases
 
 ### Dev
 - Uses `Dockerfile.{MINOR}-dev`
-- rancher-charts `dev-v{MINOR}`
+- The dev charts branch of the line (see [LINES.md](LINES.md)); a dev-only line has no prod branch
 - Tag format: `v{MINOR}-{timestamp}-dev`
 - Published as a GitHub prerelease
 - For testing and development
