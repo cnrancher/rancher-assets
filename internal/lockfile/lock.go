@@ -43,11 +43,12 @@ type UpstreamRefsByBuild struct {
 	Dev  UpstreamRefsSet `yaml:"dev"`
 }
 
-// UpstreamRefsSet holds refs for charts, partner, and rke2
+// UpstreamRefsSet holds refs for one build, including Pandaria when configured.
 type UpstreamRefsSet struct {
-	Charts  UpstreamRef `yaml:"charts"`
-	Partner UpstreamRef `yaml:"partner"`
-	RKE2    UpstreamRef `yaml:"rke2"`
+	Charts   UpstreamRef `yaml:"charts"`
+	Partner  UpstreamRef `yaml:"partner"`
+	RKE2     UpstreamRef `yaml:"rke2"`
+	Pandaria UpstreamRef `yaml:"pandaria,omitempty"`
 }
 
 // UpstreamRef tracks an upstream repository reference
@@ -77,7 +78,7 @@ func Load(path string) (*Lock, error) {
 		return nil, fmt.Errorf("failed to read lock file: %w", err)
 	}
 
-	var lock Lock
+	lock := Lock{ChartVersions: make(map[string]ChartVersionLock)}
 	if err := yaml.Unmarshal(data, &lock); err != nil {
 		return nil, fmt.Errorf("failed to parse lock file: %w", err)
 	}
@@ -134,12 +135,17 @@ func mergeRefsSet(old, fresh UpstreamRefsSet) (UpstreamRefsSet, bool) {
 	charts, c1 := mergeRef(old.Charts, fresh.Charts)
 	partner, c2 := mergeRef(old.Partner, fresh.Partner)
 	rke2, c3 := mergeRef(old.RKE2, fresh.RKE2)
-	return UpstreamRefsSet{Charts: charts, Partner: partner, RKE2: rke2}, c1 || c2 || c3
+	pandaria, c4 := mergeRef(old.Pandaria, fresh.Pandaria)
+	return UpstreamRefsSet{Charts: charts, Partner: partner, RKE2: rke2, Pandaria: pandaria}, c1 || c2 || c3 || c4
 }
 
 // mergeRef returns old if it points at the same branch and commit as fresh,
 // otherwise fresh.
 func mergeRef(old, fresh UpstreamRef) (UpstreamRef, bool) {
+	// An optional ref absent from both sets has no fetched-at timestamp.
+	if old == fresh {
+		return old, false
+	}
 	if old.FetchedAt != nil && old.Branch == fresh.Branch && old.Commit == fresh.Commit {
 		return old, false
 	}

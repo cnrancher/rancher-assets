@@ -74,7 +74,7 @@ func skipOldCharts(_ chart.IndexEntry) bool {
 func ScanCharts(config ExportConfig) (CatalogResults, error) {
 	results := make(CatalogResults)
 
-	// Scan the three chart catalogs
+	// Pandaria is optional for each build.
 	catalogs := []struct {
 		skipChecker SkipChecker
 		name        string
@@ -87,9 +87,15 @@ func ScanCharts(config ExportConfig) (CatalogResults, error) {
 		},
 		{nil, "rancher-partner-charts", filepath.Join(config.ChartsPath, "rancher-partner-charts")},
 		{nil, "rancher-rke2-charts", filepath.Join(config.ChartsPath, "rancher-rke2-charts")},
+		{nil, "pandaria-catalog", filepath.Join(config.ChartsPath, "pandaria-catalog")},
 	}
 
 	for _, catalog := range catalogs {
+		if catalog.name == "pandaria-catalog" {
+			if _, err := os.Stat(catalog.path); os.IsNotExist(err) {
+				continue
+			}
+		}
 		// Find the actual catalog directory (it has a hash suffix)
 		catalogPath, err := findCatalogDir(catalog.path)
 		if err != nil {

@@ -47,6 +47,16 @@ RUN mkdir -p /var/lib/rancher-data/local-catalogs/v2 && \
     git remote add origin {{(index .ClusterRepos "rke2").URL}} && \
     git fetch --depth 1 origin {{.ProdRke2Commit}} && \
     git update-ref --no-deref HEAD FETCH_HEAD
+{{- if .ProdPandariaBranch }}
+
+# Clone pandaria-catalog repository (PROD)
+FROM --platform=$BUILDPLATFORM builder AS pandaria-catalog
+RUN git init {{(index .ClusterRepos "pandaria").Path}} && \
+    cd {{(index .ClusterRepos "pandaria").Path}} && \
+    git remote add origin {{(index .ClusterRepos "pandaria").URL}} && \
+    git fetch --depth 1 origin {{.ProdPandariaCommit}} && \
+    git update-ref --no-deref HEAD FETCH_HEAD
+{{- end }}
 
 # Consolidated charts image
 FROM registry.suse.com/bci/bci-micro:{{.BciMicroVersion}}
@@ -55,6 +65,9 @@ FROM registry.suse.com/bci/bci-micro:{{.BciMicroVersion}}
 COPY --from=rancher-charts {{(index .ClusterRepos "charts").Path}} {{(index .ClusterRepos "charts").Path}}
 COPY --from=partner-charts {{(index .ClusterRepos "partner").Path}} {{(index .ClusterRepos "partner").Path}}
 COPY --from=rke2-charts {{(index .ClusterRepos "rke2").Path}} {{(index .ClusterRepos "rke2").Path}}
+{{- if .ProdPandariaBranch }}
+COPY --from=pandaria-catalog {{(index .ClusterRepos "pandaria").Path}} {{(index .ClusterRepos "pandaria").Path}}
+{{- end }}
 
 COPY --from=rancher-charts /charts-cache /var/lib/rancher-data/local-catalogs/v2/.cache
 
@@ -69,6 +82,14 @@ ENV CHART_BRANCH={{.ProdChartsBranch}} \
     CHART_COMMIT={{.ProdChartCommit}} \
     PARTNER_COMMIT={{.ProdPartnerCommit}} \
     RKE2_COMMIT={{.ProdRke2Commit}}
+{{- if .ProdPandariaBranch }}
+
+ENV PANDARIA_BRANCH={{.ProdPandariaBranch}} \
+    PANDARIA_COMMIT={{.ProdPandariaCommit}}
+
+LABEL "io.rancher.pandaria.branch"={{.ProdPandariaBranch}} \
+    "io.rancher.pandaria.commit"={{.ProdPandariaCommit}}
+{{- end }}
 
 # Runtime labels - provided by build
 ARG VERSION

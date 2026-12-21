@@ -71,6 +71,9 @@ func refSetChanged(from, to UpstreamRefsSet) bool {
 	if from.RKE2.Commit != to.RKE2.Commit {
 		return true
 	}
+	if from.Pandaria.Commit != to.Pandaria.Commit {
+		return true
+	}
 	return false
 }
 

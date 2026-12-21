@@ -5,8 +5,9 @@ name: Auto Release
 
 on:
   push:
-    branches:
-      - main
+    # Pandaria publishes explicit tags through release-pandaria.yml.
+    branches-ignore: ['**']
+    tags-ignore: ['**']
     paths:
       - 'dockerfiles/**'
       - 'lock.yaml'

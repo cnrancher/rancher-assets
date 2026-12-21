@@ -1,0 +1,184 @@
+name: Publish Pandaria Rancher Assets
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+-*'
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      TCR_USERNAME:
+        required: true
+      TCR_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pandaria-assets-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: "registry.rancher.cn"
+  IMAGE_REPOSITORY: cnrancher/rancher-assets
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'cnrancher/rancher-assets' && !github.event.deleted &&
+      ((github.ref_type == 'tag' && github.event.created) ||
+       (github.ref == 'refs/heads/main-ent' && inputs.tag != ''))
+    runs-on: org-cnrancher-runner-dind-x64
+    timeout-minutes: 15
+    outputs:
+      file: ${{ steps.release.outputs.file }}
+      branch: ${{ steps.release.outputs.branch }}
+      date: ${{ steps.release.outputs.date }}
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up release tools
+        run: ./.github/scripts/setup-pandaria-tools.sh
+
+      - name: Select the Pandaria build from the tag
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main-ent; then
+            echo "::error::The tagged commit must be on main-ent."
+            exit 1
+          fi
+          if [[ "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::The release tag must point to the checked-out commit."
+            exit 1
+          fi
+
+          # get-build-vars validates v<minor>-YYYYMMDDTHHMMZ[-dev] and reads the locked refs.
+          version=${TAG#v}
+          minor=${version%%-*}
+          vars=$(./scripts/get-build-vars.sh --minor "$minor" --version "$TAG" --format json)
+          build=$(jq -er '.buildType' <<< "$vars")
+          branch=$(jq -er '.rancherBranch' <<< "$vars")
+          file="dockerfiles/Dockerfile.$minor"
+          if [[ "$build" == dev ]]; then
+            file+="-dev"
+          fi
+          if [[ ! -f "$file" ]] || ! grep -q '^ENV PANDARIA_BRANCH=' "$file"; then
+            echo "::error::No Pandaria catalog in $file."
+            exit 1
+          fi
+
+          {
+            echo "file=$file"
+            echo "branch=$branch"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Test and verify committed Dockerfiles and lock file
+        run: |
+          go test ./...
+          make CI=true generate
+          ./scripts/verify
+
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: org-cnrancher-runner-dind-x64
+          - arch: arm64
+            runner: org-cnrancher-runner-dind-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    outputs:
+      amd64: ${{ steps.digest.outputs.amd64 }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
+    steps:
+      - name: Check out verified commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to TCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_TOKEN }}
+
+      - name: Build and push linux/${{ matrix.arch }} by digest
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ needs.verify.outputs.file }}
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_REPOSITORY }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            VERSION=${{ env.TAG }}
+            GIT_COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ needs.verify.outputs.date }}
+            TARGET_BRANCH=${{ needs.verify.outputs.branch }}
+            BUILD_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      # Each matrix job writes a distinct output, independent of completion order.
+      - name: Save platform digest
+        id: digest
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: echo "$ARCH=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: build
+    runs-on: org-cnrancher-runner-dind-x64
+    timeout-minutes: 15
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to TCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_TOKEN }}
+
+      - name: Publish the multi-platform tag
+        shell: bash
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_REPOSITORY }}
+          AMD64: ${{ needs.build.outputs.amd64 }}
+          ARM64: ${{ needs.build.outputs.arm64 }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$AMD64" =~ ^sha256:[a-f0-9]{64}$ || ! "$ARM64" =~ ^sha256:[a-f0-9]{64}$ || "$AMD64" == "$ARM64" ]]; then
+            echo "::error::Expected distinct amd64 and arm64 image digests."
+            exit 1
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$TAG" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}')
+          echo "Published \`$IMAGE:$TAG\` (\`$digest\`)" >> "$GITHUB_STEP_SUMMARY"

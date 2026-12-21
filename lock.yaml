@@ -14,6 +14,10 @@ chart-versions:
                     fetched-at: 2026-12-15T17:32:05.552684837Z
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
+                pandaria:
+                    fetched-at: 2026-12-21T05:46:56.181741Z
+                    branch: release/v2.16
+                    commit: bb1a85695970427e5da04c4ca5d990ff3764f150
             dev:
                 charts:
                     fetched-at: 2026-12-16T01:14:21.530613885Z
@@ -27,6 +31,10 @@ chart-versions:
                     fetched-at: 2026-12-15T17:32:07.582992637Z
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
+                pandaria:
+                    fetched-at: 2026-12-21T05:46:57.260891Z
+                    branch: dev/v2.16
+                    commit: bb1a85695970427e5da04c4ca5d990ff3764f150
     "2.17":
         upstream-refs:
             dev:
@@ -47,7 +55,7 @@ base-image:
     bci-micro: 16.0@sha256:a83dd744de9ec76debfd163f16eee7ffc91963baaf0135d7f53f2e42244976aa
 copy-script-hash: e84c7d40343c1d59f848a761172241dc5ec19b66145cf931926e8b60c2e4e423
 template-hashes:
-    prod-template: 12b78b78d7ba14be2f878be7ea618d02d7208cbe0e0b6be9dbf314d3545e4fdc
-    dev-template: 0fe5b412c2cf52c11b3142370b17be2418c17635f286317f23c64a43dc3c42d3
-generated-at: 2026-12-16T01:14:23.972686488Z
+    prod-template: 68cca2276bffd962332941ad883a42c3351df2054d58a65c8f753aa586fc71b1
+    dev-template: 56b22c7f0578a3de48b79c209c034799d6cf44b67773302a9f6443f922d49854
+generated-at: 2026-12-21T05:46:57.262567Z
 generator-version: v0.1.0

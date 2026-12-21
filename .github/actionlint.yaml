@@ -1,0 +1,4 @@
+self-hosted-runner:
+  labels:
+    - org-cnrancher-runner-dind-x64
+    - org-cnrancher-runner-dind-arm64

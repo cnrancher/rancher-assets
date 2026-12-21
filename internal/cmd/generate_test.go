@@ -92,3 +92,30 @@ func TestCheckReleasedLinesKeepProd(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckPandariaRefs(t *testing.T) {
+	cfg := &config.Config{ChartVersions: map[string]config.ChartVersionConfig{
+		"2.16": {Prod: config.BuildConfig{PandariaBranch: "release/v2.16"}, Dev: config.BuildConfig{PandariaBranch: "dev/v2.16"}},
+		"2.17": {Dev: build("dev-v2.16")},
+	}}
+	lock := &lockfile.Lock{ChartVersions: map[string]lockfile.ChartVersionLock{}}
+	prod := lockfile.UpstreamRef{Branch: "release/v2.16", Commit: strings.Repeat("a", 40)}
+	dev := lockfile.UpstreamRef{Branch: "dev/v2.16", Commit: strings.Repeat("b", 40)}
+	for _, tc := range []struct {
+		prod, dev lockfile.UpstreamRef
+		wantError string
+	}{
+		{prod, dev, ""},
+		{lockfile.UpstreamRef{}, dev, "2.16 prod"},
+		{prod, prod, "2.16 dev"},
+		{prod, lockfile.UpstreamRef{Branch: dev.Branch, Commit: "abcdef0"}, "2.16 dev"},
+	} {
+		lock.ChartVersions["2.16"] = lockfile.ChartVersionLock{UpstreamRefs: lockfile.UpstreamRefsByBuild{
+			Prod: lockfile.UpstreamRefsSet{Pandaria: tc.prod}, Dev: lockfile.UpstreamRefsSet{Pandaria: tc.dev},
+		}}
+		err := checkPandariaRefs(cfg, lock)
+		if (err == nil) != (tc.wantError == "") || (err != nil && !strings.Contains(err.Error(), tc.wantError)) {
+			t.Errorf("expected %q, got %v", tc.wantError, err)
+		}
+	}
+}

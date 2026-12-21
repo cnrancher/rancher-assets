@@ -52,19 +52,66 @@ func TestSave_DevOnlyLineHasNoProdBlock(t *testing.T) {
 	if !strings.Contains(got, "dev:") {
 		t.Fatalf("the lock must have the dev refs:\n%s", got)
 	}
+	if strings.Contains(got, "pandaria:") {
+		t.Fatalf("a line without Pandaria must omit its ref:\n%s", got)
+	}
+}
+
+func TestUpdateUpstreamRefs_Pandaria(t *testing.T) {
+	prod := refsSet("release-v2.16", "prod-commit")
+	dev := refsSet("dev-v2.16", "dev-commit")
+	lock := &Lock{ChartVersions: map[string]ChartVersionLock{
+		"2.16": {UpstreamRefs: UpstreamRefsByBuild{Prod: prod, Dev: dev}},
+	}}
+
+	first := ref("release/v2.16", "pandaria-commit")
+	again := first
+	later := fetchedAt.Add(time.Hour)
+	again.FetchedAt = &later
+	next := ref("release/v2.16", "new-pandaria-commit")
+	for _, tc := range []struct {
+		name    string
+		fresh   UpstreamRef
+		want    UpstreamRef
+		changed bool
+	}{
+		{"add", first, first, true},
+		{"preserve fetched-at", again, first, false},
+		{"update", next, next, true},
+		{"remove", UpstreamRef{}, UpstreamRef{}, true},
+		{"still absent", UpstreamRef{}, UpstreamRef{}, false},
+	} {
+		before := lock.ChartVersions["2.16"].UpstreamRefs
+		prod.Pandaria = tc.fresh
+		changed, err := lock.UpdateUpstreamRefs("2.16", prod, dev)
+		if err != nil || changed != tc.changed {
+			t.Fatalf("%s: changed=%v err=%v, want changed=%v", tc.name, changed, err, tc.changed)
+		}
+		after := lock.ChartVersions["2.16"].UpstreamRefs
+		want := before
+		want.Prod.Pandaria = tc.want
+		if after != want {
+			t.Fatalf("%s: got refs %+v, want %+v", tc.name, after, want)
+		}
+		if upstreamRefsChanged(before, after) != tc.changed {
+			t.Fatalf("%s: unexpected commit diff", tc.name)
+		}
+	}
 }
 
 func TestSave_ReleasedLineKeepsProdBlock(t *testing.T) {
+	prod := refsSet("release-v2.16", "prod-commit")
+	prod.Pandaria = ref("release/v2.16", "pandaria-commit")
 	lock := &Lock{ChartVersions: map[string]ChartVersionLock{
 		"2.16": {UpstreamRefs: UpstreamRefsByBuild{
-			Prod: refsSet("release-v2.16", "prod-commit"),
+			Prod: prod,
 			Dev:  refsSet("dev-v2.16", "dev-commit"),
 		}},
 	}}
 
 	got := saveAndRead(t, lock)
 
-	for _, want := range []string{"prod:", "dev:", "prod-commit", "dev-commit"} {
+	for _, want := range []string{"prod:", "dev:", "prod-commit", "dev-commit", "pandaria:", "pandaria-commit"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("the lock must contain %q:\n%s", want, got)
 		}

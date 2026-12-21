@@ -10,15 +10,17 @@ base-image:
 chart-versions:
   # Rancher 2.16.x
   "2.16":
-    rancher-branch: release/v2.16
+    rancher-branch: release/v2.16-ent
     prod:
       charts-branch: release-v2.16
       partner-branch: main
       rke2-branch: main
+      pandaria-branch: release/v2.16
     dev:
       charts-branch: dev-v2.16
       partner-branch: main
       rke2-branch: main
+      pandaria-branch: dev/v2.16
 
   # Rancher 2.17.x, not released yet: it has no prod section, so it is built as dev images only.
   # Add a prod section when 2.17 is released.
@@ -42,3 +44,7 @@ cluster-repos:
   rke2:
     url: https://git.rancher.io/rke2-charts
     path: /var/lib/rancher-data/local-catalogs/v2/rancher-rke2-charts/675f1b63a0a83905972dcab2794479ed599a6f41b86cd6193d69472d0fa889c9
+  # Pandaria looks up the catalog by the SHA-256 of the exact ClusterRepo URL.
+  pandaria:
+    url: https://github.com/cnrancher/pandaria-catalog
+    path: /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188

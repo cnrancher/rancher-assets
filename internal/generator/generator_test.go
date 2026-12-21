@@ -101,3 +101,64 @@ func TestGenerate_DevOnlyLineWritesOnlyDev(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerate_OptionalPandariaCatalog(t *testing.T) {
+	cfg, lock := fixture()
+	dir := t.TempDir()
+	repo := config.ClusterRepoConfig{
+		URL:  "https://github.com/cnrancher/pandaria-catalog",
+		Path: "/var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/hash",
+	}
+	cfg.ClusterRepos["pandaria"] = repo
+	prod := ref("release/v2.16", strings.Repeat("a", 40))
+	dev := ref("dev/v2.16", strings.Repeat("b", 40))
+	line := cfg.ChartVersions["2.16"]
+	line.Prod.PandariaBranch = prod.Branch
+	line.Dev.PandariaBranch = dev.Branch
+	cfg.ChartVersions["2.16"] = line
+	locked := lock.ChartVersions["2.16"]
+	locked.UpstreamRefs.Prod.Pandaria = prod
+	locked.UpstreamRefs.Dev.Pandaria = dev
+	lock.ChartVersions["2.16"] = locked
+
+	for _, minor := range []string{"2.16", "2.17"} {
+		if err := Generate(cfg, lock, minor, dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		want lockfile.UpstreamRef
+	}{
+		{"Dockerfile.2.16", prod},
+		{"Dockerfile.2.16-dev", dev},
+		{"Dockerfile.2.17-dev", lockfile.UpstreamRef{}},
+	} {
+		data, err := os.ReadFile(filepath.Join(dir, tc.name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		content := string(data)
+		if tc.want.Branch == "" {
+			if strings.Contains(strings.ToLower(content), "pandaria") {
+				t.Errorf("%s includes an unconfigured Pandaria catalog", tc.name)
+			}
+			continue
+		}
+		for _, fragment := range []string{
+			"FROM --platform=$BUILDPLATFORM builder AS pandaria-catalog",
+			"git init " + repo.Path,
+			"git remote add origin " + repo.URL,
+			"git fetch --depth 1 origin " + tc.want.Commit,
+			"COPY --from=pandaria-catalog " + repo.Path + " " + repo.Path,
+			"ENV PANDARIA_BRANCH=" + tc.want.Branch,
+			"PANDARIA_COMMIT=" + tc.want.Commit,
+			`"io.rancher.pandaria.branch"=` + tc.want.Branch,
+			`"io.rancher.pandaria.commit"=` + tc.want.Commit,
+		} {
+			if !strings.Contains(content, fragment) {
+				t.Errorf("%s missing %q", tc.name, fragment)
+			}
+		}
+	}
+}

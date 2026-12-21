@@ -37,6 +37,36 @@ func TestValidate_ReleasedLine(t *testing.T) {
 	}
 }
 
+func TestValidate_PandariaRequiresRepoOnlyWhenEnabled(t *testing.T) {
+	for _, channel := range []string{"dev", "prod"} {
+		cfg := validConfig()
+		line := cfg.ChartVersions["2.16"]
+		if channel == "prod" {
+			line.Prod.PandariaBranch = "release/v2.16"
+		} else {
+			line.Dev.PandariaBranch = "dev/v2.16"
+		}
+		cfg.ChartVersions["2.16"] = line
+
+		requireMissing := func(want string) {
+			t.Helper()
+			if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), want+" is required") {
+				t.Fatalf("%s: expected missing %s, got %v", channel, want, err)
+			}
+		}
+		requireMissing("cluster-repos.pandaria")
+		cfg.ClusterRepos["pandaria"] = ClusterRepoConfig{Path: "/pandaria"}
+		requireMissing("cluster-repos.pandaria.url")
+		const url = "https://github.com/cnrancher/pandaria-catalog"
+		cfg.ClusterRepos["pandaria"] = ClusterRepoConfig{URL: url}
+		requireMissing("cluster-repos.pandaria.path")
+		cfg.ClusterRepos["pandaria"] = ClusterRepoConfig{URL: url, Path: "/pandaria"}
+		if err := cfg.Validate(); err != nil {
+			t.Fatalf("%s: unexpected error: %v", channel, err)
+		}
+	}
+}
+
 // A line that is not released yet has no prod section: it is built as a dev
 // image only, so that a change of a production branch does not release it.
 func TestValidate_DevOnlyLine(t *testing.T) {

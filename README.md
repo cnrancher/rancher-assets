@@ -9,6 +9,8 @@ This repository packages charts from three upstream sources into versioned conta
 - **rancher/partner-charts** - Partner and ecosystem charts  
 - **rancher/rke2-charts** - RKE2 system charts
 
+On `main-ent`, both 2.16 builds also bundle [cnrancher/pandaria-catalog](https://github.com/cnrancher/pandaria-catalog). The image scanner exports `pandaria-catalog-images.txt` as a supplement to Pandaria's air-gap image list.
+
 Each image is a complete, immutable snapshot of chart repositories at specific upstream commits.
 
 ## Why
@@ -52,7 +54,10 @@ See [VERSION.md](VERSION.md) for complete versioning strategy and release workfl
 
 ## Quick Start
 
-**Generate Dockerfiles from upstream:**
+**Generate Dockerfiles from the commits in `lock.yaml`**
+
+On `main-ent`, run `./scripts/update-pandaria-catalog.sh` for prod or `./scripts/update-pandaria-catalog.sh dev` for dev to update only Pandaria, regenerate the Dockerfile and run tests. To [pin a specific commit](docs/LOCK-FILE.md#can-i-pin-a-specific-upstream-commit), edit the lock file and run the following command.
+
 ```bash
 make generate
 ```

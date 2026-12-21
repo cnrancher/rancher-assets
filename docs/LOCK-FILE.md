@@ -1,6 +1,6 @@
 # lock.yaml
 
-`lock.yaml` records every input that goes into the generated Dockerfiles, so a build is reproducible from any commit. It is generated - never edit it by hand.
+`lock.yaml` records every input that goes into the generated Dockerfiles, so a build is reproducible from any commit.
 
 For the release pipeline, see [RELEASE-TEAM-GUIDE.md](RELEASE-TEAM-GUIDE.md).
 
@@ -14,10 +14,12 @@ chart-versions:
         charts:  { branch: release-v2.16, commit: fe1df8bf..., fetched-at: ... }
         partner: { branch: main,          commit: 6b7da8a4..., fetched-at: ... }
         rke2:    { branch: main,          commit: cf8a16be..., fetched-at: ... }
+        pandaria: { branch: release/v2.16, commit: bb1a8569..., fetched-at: ... }
       dev:                        # Used by Dockerfile.2.16-dev
         charts:  { branch: dev-v2.16,     commit: 82963a9b..., fetched-at: ... }
         partner: { branch: main,          commit: 6b7da8a4..., fetched-at: ... }
         rke2:    { branch: main,          commit: cf8a16be..., fetched-at: ... }
+        pandaria: { branch: dev/v2.16, commit: bb1a8569..., fetched-at: ... }
 base-image:                       # Synced from config.yaml
   bci-base: 16.0@sha256:...
   bci-micro: 16.0@sha256:...
@@ -30,6 +32,8 @@ generator-version: v0.1.0
 ```
 
 Branches come from `config.yaml` (`chart-versions.<minor>.prod|dev`). A line without a `prod` section (not released yet) has only the `dev` block here, and only `Dockerfile.<minor>-dev`. `fetched-at` only changes when a ref's branch or commit changes.
+
+A build with `pandaria-branch` requires a matching `pandaria` branch and full 40-character Git commit in the lock. The catalog lives under `/var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/<sha256>`. The last component is the SHA-256 of the exact ClusterRepo URL, `https://github.com/cnrancher/pandaria-catalog`, without a trailing newline or `.git` suffix.
 
 ## How It Gets Updated
 
@@ -64,4 +68,6 @@ docker inspect rancher/rancher-assets:v2.15-20260805T1600Z | jq '.[0].Config.Lab
 
 ### Can I pin a specific upstream commit?
 
-No. `make update` always takes the head of the configured branch.
+On `main-ent`, update only `commit` and `fetched-at` under `chart-versions."2.16".upstream-refs.prod.pandaria` or the corresponding `dev.pandaria` entry. Use the full Git SHA and a UTC timestamp. Keep the branch aligned with `config.yaml` (`release/v2.16` for prod, `dev/v2.16` for dev).
+
+Run `make generate` and review `git diff -- lock.yaml dockerfiles/`. The three upstream pins stay unchanged. A subsequent `make update` replaces all pins with the heads of their configured branches.

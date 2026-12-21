@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 
 	"github.com/rancher/rancher-assets/internal/config"
@@ -49,6 +50,12 @@ func Generate(ctx context.Context, args []string) error {
 
 	if err = checkReleasedLinesKeepProd(cfg, lock); err != nil {
 		return err
+	}
+
+	if !*update {
+		if err = checkPandariaRefs(cfg, lock); err != nil {
+			return err
+		}
 	}
 
 	majors := cfg.ListChartMajors()
@@ -155,6 +162,16 @@ func Generate(ctx context.Context, args []string) error {
 				}
 				logger.CompleteProgress("%s", rke2Ref.Commit[:8])
 				prodRefs.RKE2 = rke2Ref
+
+				if branch := chartCfg.Prod.PandariaBranch; branch != "" {
+					logger.StartProgress("      - pandaria @ %s: ", branch)
+					prodRefs.Pandaria, err = lockfile.QueryUpstreamRef(ctx, cfg.ClusterRepos["pandaria"].URL, branch)
+					if err != nil {
+						logger.CompleteProgress("FAILED (%v)", err)
+						return fmt.Errorf("failed to query pandaria upstream: %w", err)
+					}
+					logger.CompleteProgress("%.8s", prodRefs.Pandaria.Commit)
+				}
 			} else {
 				logger.Info("    [prod] none, the line is built as dev only")
 			}
@@ -187,6 +204,16 @@ func Generate(ctx context.Context, args []string) error {
 			}
 			logger.CompleteProgress("%s", rke2Ref.Commit[:8])
 			devRefs.RKE2 = rke2Ref
+
+			if branch := chartCfg.Dev.PandariaBranch; branch != "" {
+				logger.StartProgress("      - pandaria @ %s: ", branch)
+				devRefs.Pandaria, err = lockfile.QueryUpstreamRef(ctx, cfg.ClusterRepos["pandaria"].URL, branch)
+				if err != nil {
+					logger.CompleteProgress("FAILED (%v)", err)
+					return fmt.Errorf("failed to query pandaria upstream: %w", err)
+				}
+				logger.CompleteProgress("%.8s", devRefs.Pandaria.Commit)
+			}
 
 			// Update lock file with both prod and dev refs
 			refsChanged, err := lock.UpdateUpstreamRefs(major, prodRefs, devRefs)
@@ -237,6 +264,26 @@ func Generate(ctx context.Context, args []string) error {
 		logger.Info("\nReview changes with: git diff dockerfiles/")
 	}
 
+	return nil
+}
+
+// Check manual pins before writing the lock or any Dockerfiles.
+func checkPandariaRefs(cfg *config.Config, lock *lockfile.Lock) error {
+	fullCommit := regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
+	for minor, line := range cfg.ChartVersions {
+		refs := lock.ChartVersions[minor].UpstreamRefs
+		for _, build := range []struct {
+			name, branch string
+			ref          lockfile.UpstreamRef
+		}{
+			{"prod", line.Prod.PandariaBranch, refs.Prod.Pandaria},
+			{"dev", line.Dev.PandariaBranch, refs.Dev.Pandaria},
+		} {
+			if build.branch != "" && (build.ref.Branch != build.branch || !fullCommit.MatchString(build.ref.Commit)) {
+				return fmt.Errorf("lock.yaml: %s %s pandaria requires branch %q and a full 40-character commit SHA", minor, build.name, build.branch)
+			}
+		}
+	}
 	return nil
 }
 

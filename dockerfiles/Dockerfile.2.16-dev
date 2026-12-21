@@ -48,6 +48,14 @@ RUN mkdir -p /var/lib/rancher-data/local-catalogs/v2 && \
     git fetch --depth 1 origin 33798ffe492a0508ef06b57a7a8f77633207b43b && \
     git update-ref --no-deref HEAD FETCH_HEAD
 
+# Clone pandaria-catalog repository (DEV)
+FROM --platform=$BUILDPLATFORM builder AS pandaria-catalog
+RUN git init /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188 && \
+    cd /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188 && \
+    git remote add origin https://github.com/cnrancher/pandaria-catalog && \
+    git fetch --depth 1 origin bb1a85695970427e5da04c4ca5d990ff3764f150 && \
+    git update-ref --no-deref HEAD FETCH_HEAD
+
 # Consolidated charts image
 FROM registry.suse.com/bci/bci-micro:16.0@sha256:a83dd744de9ec76debfd163f16eee7ffc91963baaf0135d7f53f2e42244976aa
 
@@ -55,6 +63,7 @@ FROM registry.suse.com/bci/bci-micro:16.0@sha256:a83dd744de9ec76debfd163f16eee7f
 COPY --from=rancher-charts /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721 /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721
 COPY --from=partner-charts /var/lib/rancher-data/local-catalogs/v2/rancher-partner-charts/8f17acdce9bffd6e05a58a3798840e408c4ea71783381ecd2e9af30baad65974 /var/lib/rancher-data/local-catalogs/v2/rancher-partner-charts/8f17acdce9bffd6e05a58a3798840e408c4ea71783381ecd2e9af30baad65974
 COPY --from=rke2-charts /var/lib/rancher-data/local-catalogs/v2/rancher-rke2-charts/675f1b63a0a83905972dcab2794479ed599a6f41b86cd6193d69472d0fa889c9 /var/lib/rancher-data/local-catalogs/v2/rancher-rke2-charts/675f1b63a0a83905972dcab2794479ed599a6f41b86cd6193d69472d0fa889c9
+COPY --from=pandaria-catalog /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188 /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188
 
 COPY --from=rancher-charts /charts-cache /var/lib/rancher-data/local-catalogs/v2/.cache
 
@@ -69,6 +78,12 @@ ENV CHART_BRANCH=dev-v2.16 \
     CHART_COMMIT=582735523420ec8eb4173e20c653a72f51cbf08d \
     PARTNER_COMMIT=42937d5b43b3d24bcbc9e3b15070147d7db44445 \
     RKE2_COMMIT=33798ffe492a0508ef06b57a7a8f77633207b43b
+
+ENV PANDARIA_BRANCH=dev/v2.16 \
+    PANDARIA_COMMIT=bb1a85695970427e5da04c4ca5d990ff3764f150
+
+LABEL "io.rancher.pandaria.branch"=dev/v2.16 \
+    "io.rancher.pandaria.commit"=bb1a85695970427e5da04c4ca5d990ff3764f150
 
 # Runtime labels - provided by build
 ARG VERSION

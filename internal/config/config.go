@@ -29,9 +29,10 @@ type ChartVersionConfig struct {
 
 // BuildConfig defines upstream branch configuration for a build type
 type BuildConfig struct {
-	ChartsBranch  string `yaml:"charts-branch"`
-	PartnerBranch string `yaml:"partner-branch"`
-	RKE2Branch    string `yaml:"rke2-branch"`
+	ChartsBranch   string `yaml:"charts-branch"`
+	PartnerBranch  string `yaml:"partner-branch"`
+	RKE2Branch     string `yaml:"rke2-branch"`
+	PandariaBranch string `yaml:"pandaria-branch,omitempty"`
 }
 
 // BaseImageConfig defines base image versions
@@ -76,9 +77,13 @@ func (c *Config) Validate() error {
 		return errors.New("no chart versions defined")
 	}
 
+	var needsPandaria bool
 	for major, chartCfg := range c.ChartVersions {
 		if err := validateChartVersion(major, chartCfg); err != nil {
 			return err
+		}
+		if chartCfg.Prod.PandariaBranch != "" || chartCfg.Dev.PandariaBranch != "" {
+			needsPandaria = true
 		}
 	}
 
@@ -86,8 +91,14 @@ func (c *Config) Validate() error {
 		return errors.New("base-image.bci-base & base-image.bci-micro are both required")
 	}
 
-	// Validate cluster repos
+	return c.validateClusterRepos(needsPandaria)
+}
+
+func (c *Config) validateClusterRepos(needsPandaria bool) error {
 	requiredRepos := []string{"charts", "partner", "rke2"}
+	if needsPandaria {
+		requiredRepos = append(requiredRepos, "pandaria")
+	}
 	for _, repo := range requiredRepos {
 		repoConfig, exists := c.ClusterRepos[repo]
 		if !exists {

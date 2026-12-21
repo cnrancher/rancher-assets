@@ -31,6 +31,12 @@ type TemplateData struct {
 	ProdRke2Branch    string
 	ProdRke2Commit    string
 
+	// Optional Pandaria catalog
+	DevPandariaBranch  string
+	DevPandariaCommit  string
+	ProdPandariaBranch string
+	ProdPandariaCommit string
+
 	// Common
 	ClusterRepos   map[string]config.ClusterRepoConfig
 	RancherVersion string
@@ -81,6 +87,12 @@ func Generate(cfg *config.Config, lock *lockfile.Lock, minor, outputDir string) 
 		ProdPartnerCommit: chartLock.UpstreamRefs.Prod.Partner.Commit,
 		ProdRke2Branch:    chartCfg.Prod.RKE2Branch,
 		ProdRke2Commit:    chartLock.UpstreamRefs.Prod.RKE2.Commit,
+
+		// Optional Pandaria catalog
+		DevPandariaBranch:  chartCfg.Dev.PandariaBranch,
+		DevPandariaCommit:  chartLock.UpstreamRefs.Dev.Pandaria.Commit,
+		ProdPandariaBranch: chartCfg.Prod.PandariaBranch,
+		ProdPandariaCommit: chartLock.UpstreamRefs.Prod.Pandaria.Commit,
 	}
 
 	// Ensure output directory exists

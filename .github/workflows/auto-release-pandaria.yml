@@ -1,0 +1,104 @@
+name: Pandaria Auto Release
+
+on:
+  push:
+    branches: [main-ent]
+    paths:
+      - 'dockerfiles/**'
+      - 'lock.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: github.repository == 'cnrancher/rancher-assets' && !github.event.deleted
+    runs-on: org-cnrancher-runner-dind-x64
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      tags: ${{ steps.create.outputs.tags }}
+    steps:
+      - name: Check out the push with its history and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up release tools
+        run: ./.github/scripts/setup-pandaria-tools.sh
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Verify release inputs before tagging
+        run: |
+          ./.github/scripts/tests/detect-pandaria-release-targets_test.sh
+          make CI=true generate
+          ./scripts/verify
+
+      - name: Create and push Pandaria release tags
+        id: create
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          targets=$(./.github/scripts/detect-pandaria-release-targets.sh "$BEFORE" "$GITHUB_SHA")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          tags=()
+          refs=()
+          while read -r minor build; do
+            [[ -n "$minor" ]] || continue
+            file="dockerfiles/Dockerfile.$minor"
+            if [[ "$build" == dev ]]; then
+              file+="-dev"
+            fi
+            if ! grep -q '^ENV PANDARIA_BRANCH=' "$file"; then
+              echo "::error::No Pandaria catalog in $file."
+              exit 1
+            fi
+
+            tag=$(./.github/scripts/generate-calver-tag.sh "$minor" "$build" "$GITHUB_SHA")
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              if [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]]; then
+                echo "::error::$tag already points to a different commit."
+                exit 1
+              fi
+              echo "Skipping existing tag $tag" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            ./.github/scripts/create-tag.sh "$tag" "$GITHUB_SHA" "$file"
+            tags+=("$tag")
+            refs+=("refs/tags/$tag")
+          done <<< "$targets"
+
+          if (( ${#tags[@]} == 0 )); then
+            echo 'No new Pandaria release tags.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'tags=[]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          matrix=$(jq -cn --args '$ARGS.positional' "${tags[@]}")
+          git push --atomic origin "${refs[@]}"
+          printf -- '- %s\n' "${tags[@]}" >> "$GITHUB_STEP_SUMMARY"
+          echo "tags=$matrix" >> "$GITHUB_OUTPUT"
+
+  # GITHUB_TOKEN pushes don't start a tag-push workflow. Call the publisher directly.
+  publish:
+    needs: tag
+    if: needs.tag.outputs.tags != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.tag.outputs.tags) }}
+    uses: ./.github/workflows/release-pandaria.yml
+    with:
+      tag: ${{ matrix.tag }}
+    secrets:
+      TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
+      TCR_TOKEN: ${{ secrets.TCR_TOKEN }}
