@@ -32,9 +32,9 @@ chart-versions:
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
                 pandaria:
-                    fetched-at: 2026-12-21T05:46:57.260891Z
+                    fetched-at: 2026-12-21T08:50:07Z
                     branch: dev/v2.16
-                    commit: bb1a85695970427e5da04c4ca5d990ff3764f150
+                    commit: bab2eea52e731ded8a3c595d040079366aa03b50
     "2.17":
         upstream-refs:
             dev:

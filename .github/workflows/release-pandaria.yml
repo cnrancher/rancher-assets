@@ -4,35 +4,22 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+-*'
-  workflow_call:
-    inputs:
-      tag:
-        required: true
-        type: string
-    secrets:
-      TCR_USERNAME:
-        required: true
-      TCR_TOKEN:
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: pandaria-assets-${{ inputs.tag || github.ref_name }}
+  group: pandaria-assets-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
   REGISTRY: "registry.rancher.cn"
   IMAGE_REPOSITORY: cnrancher/rancher-assets
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
   verify:
-    if: >-
-      github.repository == 'cnrancher/rancher-assets' && !github.event.deleted &&
-      ((github.ref_type == 'tag' && github.event.created) ||
-       (github.ref == 'refs/heads/main-ent' && inputs.tag != ''))
+    if: github.repository == 'cnrancher/rancher-assets' && github.event.created && !github.event.deleted
     runs-on: org-cnrancher-runner-dind-x64
     timeout-minutes: 15
     outputs:

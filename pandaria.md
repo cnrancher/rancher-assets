@@ -54,9 +54,10 @@ git rev-parse "refs/tags/${BASE_TAG}^{commit}"
 
 ### 3. 合入 `main-ent` 并核对镜像
 
-首次发布前，在 GitHub Actions Secrets 中配置 `TCR_USERNAME` 和 `TCR_TOKEN`，确保账号能推送到 `registry.rancher.cn/cnrancher/rancher-assets`。
+首次发布前，在 GitHub Actions Secrets 中配置能向本仓库推送 tag 的 `RD_ONLY_GH_TOKEN`，以及能推送镜像的 `TCR_USERNAME` 和 `TCR_TOKEN`。
 
-一起提交 `lock.yaml` 和对应的 Dockerfile，合入 `main-ent`。等待 [Pandaria Auto Release](.github/workflows/auto-release-pandaria.yml) 成功，从任务摘要复制 tag，确认镜像包含 `linux/amd64` 和 `linux/arm64`。
+1. 将 `lock.yaml` 和对应的 Dockerfile 一起合入 `main-ent`，从 [Pandaria Auto Release](.github/workflows/auto-release-pandaria.yml) 的任务摘要复制新 tag。
+2. 新 tag 会独立触发 [Publish Pandaria Rancher Assets](.github/workflows/release-pandaria.yml)。等待发布成功，确认镜像包含 `linux/amd64` 和 `linux/arm64`。
 
 ```bash
 TAG="<任务摘要中的 tag>"

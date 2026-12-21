@@ -53,7 +53,7 @@ FROM --platform=$BUILDPLATFORM builder AS pandaria-catalog
 RUN git init /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188 && \
     cd /var/lib/rancher-data/local-catalogs/v2/pandaria-catalog/3b369a985c3ff0b0395fa30026abdcdc969f84e88d10f0b539f372684bce1188 && \
     git remote add origin https://github.com/cnrancher/pandaria-catalog && \
-    git fetch --depth 1 origin bb1a85695970427e5da04c4ca5d990ff3764f150 && \
+    git fetch --depth 1 origin bab2eea52e731ded8a3c595d040079366aa03b50 && \
     git update-ref --no-deref HEAD FETCH_HEAD
 
 # Consolidated charts image
@@ -80,10 +80,10 @@ ENV CHART_BRANCH=dev-v2.16 \
     RKE2_COMMIT=33798ffe492a0508ef06b57a7a8f77633207b43b
 
 ENV PANDARIA_BRANCH=dev/v2.16 \
-    PANDARIA_COMMIT=bb1a85695970427e5da04c4ca5d990ff3764f150
+    PANDARIA_COMMIT=bab2eea52e731ded8a3c595d040079366aa03b50
 
 LABEL "io.rancher.pandaria.branch"=dev/v2.16 \
-    "io.rancher.pandaria.commit"=bb1a85695970427e5da04c4ca5d990ff3764f150
+    "io.rancher.pandaria.commit"=bab2eea52e731ded8a3c595d040079366aa03b50
 
 # Runtime labels - provided by build
 ARG VERSION
