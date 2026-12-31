@@ -15,9 +15,9 @@ chart-versions:
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
                 pandaria:
-                    fetched-at: 2026-12-21T05:46:56.181741Z
+                    fetched-at: 2026-12-31T02:15:33Z
                     branch: release/v2.16
-                    commit: bb1a85695970427e5da04c4ca5d990ff3764f150
+                    commit: 16891072d47e6de00d4c846f7f298b3402fd3d0f
             dev:
                 charts:
                     fetched-at: 2026-12-16T01:14:21.530613885Z
@@ -32,9 +32,9 @@ chart-versions:
                     branch: main
                     commit: 33798ffe492a0508ef06b57a7a8f77633207b43b
                 pandaria:
-                    fetched-at: 2026-12-22T08:33:40Z
+                    fetched-at: 2026-12-31T02:15:49Z
                     branch: dev/v2.16
-                    commit: 4063038077c3738d00e2152ef84e68f0db9c30c3
+                    commit: 16891072d47e6de00d4c846f7f298b3402fd3d0f
     "2.17":
         upstream-refs:
             dev:
